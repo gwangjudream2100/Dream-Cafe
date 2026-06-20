@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="카페 키오스크" />
+  <link rel="manifest" href="manifest.json" />
+  <title>카페 키오스크</title>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script>
+    firebase.initializeApp({
+      apiKey: "AIzaSyD28GX3TO7uuHDkybNbVMY-OTSbMddkNTg",
+      authDomain: "dream-cafe-c8816.firebaseapp.com",
+      databaseURL: "https://dream-cafe-c8816-default-rtdb.firebaseio.com",
+      projectId: "dream-cafe-c8816",
+      storageBucket: "dream-cafe-c8816.firebasestorage.app",
+      messagingSenderId: "972509301901",
+      appId: "1:972509301901:web:95166d729de2b3272d66c4"
+    });
+    window.__db = firebase.database();
+  </script>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+    :root {
+      --primary:       #1e3a5f;
+      --primary-light: #dce8f8;
+      --ice-color:     #1d4ed8;
+      --ice-bg:        #dbeafe;
+      --hot-color:     #b91c1c;
+      --hot-bg:        #fee2e2;
+      --green:         #16a34a;
+      --gray:          #64748b;
+      --border:        #e2e8f0;
+      --bg:            #f0f4f8;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box; margin: 0; padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html { height: 100%; overflow: hidden; }
+    body {
+      height: 100%; width: 100%;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      overflow: hidden;
+      user-select: none;
+      padding-top:    env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    #root { width: 100%; height: 100%; display: flex; flex-direction: column; }
+
+    /* ═══════════════════════════════════
+       홈 화면 — 매장 / 포장
+    ═══════════════════════════════════ */
+    .home-screen {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      width: 100%; height: 100%;
+      gap: clamp(20px, 4vh, 56px);
+      padding: clamp(20px, 5vw, 80px);
+      background: linear-gradient(160deg, #dce8f8 0%, #f0f4f8 60%);
+    }
+    .home-logo {
+      font-size: clamp(2.2rem, 6vw, 5rem);
+      font-weight: 900; color: var(--primary); text-align: center;
+    }
+    .home-subtitle {
+      font-size: clamp(1.3rem, 3vw, 2.4rem);
+      color: var(--gray); text-align: center;
+      margin-top: clamp(-14px, -2vh, -24px);
+    }
+    .home-btn-grid {
+      display: flex; flex-direction: column;
+      gap: clamp(16px, 3vh, 44px);
+      width: 100%; max-width: clamp(300px, 65vw, 700px);
+    }
+    /* ★ 매장/포장 버튼 — 글씨 훨씬 크게 */
+    .home-btn {
+      width: 100%;
+      padding: clamp(36px, 7.5vh, 96px) 0;
+      border-radius: clamp(22px, 3.5vw, 44px); border: none;
+      background: var(--primary); color: #fff;
+      font-size: clamp(3.2rem, 10vw, 8rem);
+      font-weight: 900; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 10px 36px rgba(30,58,95,0.38);
+      transition: transform .12s, box-shadow .12s;
+      letter-spacing: -1px;
+    }
+    .home-btn:active { transform: scale(0.96); box-shadow: 0 4px 16px rgba(30,58,95,0.2); }
+
+    /* 언어 선택 버튼 */
+    .lang-selector {
+      display: flex; gap: clamp(14px, 3vw, 28px);
+      margin-bottom: clamp(-8px, -1vh, -16px);
+    }
+    .lang-btn {
+      width: clamp(56px, 10vw, 96px); height: clamp(56px, 10vw, 96px);
+      border-radius: 50%; border: 3px solid transparent;
+      background: none; cursor: pointer; padding: 0;
+      font-size: clamp(2rem, 5vw, 4rem);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform .15s, border-color .15s, box-shadow .15s;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      overflow: hidden;
+    }
+    .lang-btn:active { transform: scale(0.92); }
+    .lang-btn.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(30,58,95,0.25);
+      transform: scale(1.1);
+    }
+    .lang-btn:not(.active) { opacity: 0.55; }
+    .lang-btn:not(.active):hover { opacity: 0.85; transform: scale(1.05); }
+
+    /* ═══════════════════════════════════
+       공통 헤더
+    ═══════════════════════════════════ */
+    .screen-header {
+      display: flex; align-items: center; flex-shrink: 0;
+      padding: clamp(12px, 2.2vh, 26px) clamp(14px, 2.5vw, 32px);
+      border-bottom: 2px solid var(--border); background: #fff;
+    }
+    .back-btn {
+      font-size: clamp(1.8rem, 4vw, 3.4rem);
+      background: none; border: none; cursor: pointer;
+      color: var(--primary); padding: 0 clamp(12px, 2.2vw, 28px) 0 0; font-weight: 700;
+    }
+    .screen-title {
+      font-size: clamp(1.7rem, 4vw, 3rem);
+      font-weight: 900; color: var(--primary);
+      flex: 1; text-align: center;
+      margin-right: clamp(36px, 6vw, 90px);
+    }
+    .order-type-tag {
+      font-size: clamp(1rem, 2vw, 1.5rem);
+      color: #2563EB; font-weight: 700; margin-left: 8px;
+    }
+
+    /* ═══════════════════════════════════
+       메뉴 화면
+       세로 모드: 메뉴 위 + 장바구니 아래
+       가로 모드: 메뉴 왼쪽 + 장바구니 오른쪽 패널
+    ═══════════════════════════════════ */
+    .menu-screen {
+      display: flex; flex-direction: column;
+      width: 100%; height: 100%; overflow: hidden; background: #fff;
+    }
+
+    /* 카테고리 탭 — 헤더 바로 아래 (항상) */
+    .cat-tabs {
+      display: flex; flex-shrink: 0;
+      border-bottom: 2px solid var(--border);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .cat-tabs::-webkit-scrollbar { display: none; }
+    .cat-tab {
+      flex: 1; min-width: clamp(70px, 18vw, 160px);
+      padding: clamp(12px, 2.2vh, 24px) clamp(6px, 1.5vw, 16px);
+      border: none; background: transparent; cursor: pointer;
+      font-size: clamp(1.15rem, 3vw, 2rem);
+      font-weight: 900; font-family: 'Noto Sans KR', sans-serif;
+      color: #94a3b8; white-space: nowrap;
+      border-bottom: 4px solid transparent;
+      transition: all .15s;
+    }
+    .cat-tab.active { color: #fff; border-bottom-color: transparent; }
+    .cat-tab.active.cat-커피   { background: #1e3a5f; }
+    .cat-tab.active.cat-차     { background: #16a34a; }
+    .cat-tab.active.cat-에이드 { background: #d97706; }
+    .cat-tab.active.cat-논커피 { background: #7c3aed; }
+
+    /* 탭 아래 몸통: 세로 = flex-col, 가로 = flex-row */
+    .menu-body {
+      flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    }
+    @media (orientation: landscape) and (min-width: 700px) {
+      .menu-body { flex-direction: row; }
+    }
+
+    /* 메뉴 그리드 영역 */
+    .menu-grid-wrap {
+      flex: 1; overflow-y: auto;
+      padding: clamp(8px, 1.5vw, 16px);
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: clamp(8px, 1.6vw, 18px);
+    }
+    /* 세로 모드 */
+    @media (min-width: 600px) and (orientation: portrait) {
+      .menu-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 900px) and (orientation: portrait) {
+      .menu-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    /* 가로 모드: 왼쪽 메뉴는 3열 고정, 오른쪽 장바구니에 공간 확보 */
+    @media (orientation: landscape) and (min-width: 700px) {
+      .menu-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (orientation: landscape) and (min-width: 1100px) {
+      .menu-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .menu-item {
+      position: relative;
+      background: #fff; border: 2.5px solid var(--border);
+      border-radius: clamp(14px, 2.5vw, 24px);
+      padding: clamp(14px, 2.8vw, 30px) clamp(8px, 1.5vw, 18px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: clamp(5px, 0.9vh, 12px); cursor: pointer;
+      min-height: clamp(90px, 17vw, 180px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      transition: transform .1s, border-color .1s, background .1s;
+    }
+    .menu-item:active { transform: scale(0.95); }
+    .menu-item.in-cart { border-color: var(--primary); background: #eef3fb; }
+
+    /* ★ 메뉴 이름 — 크게 */
+    .menu-item-name {
+      font-size: clamp(1.2rem, 3.2vw, 2.2rem);
+      font-weight: 900; color: var(--primary);
+      text-align: center; line-height: 1.25; white-space: pre-line;
+    }
+    /* ★ ICE/HOT 뱃지 — 크게 */
+    .menu-item-temp {
+      font-size: clamp(0.95rem, 2.2vw, 1.5rem); font-weight: 700;
+      padding: clamp(3px, 0.5vh, 7px) clamp(10px, 1.8vw, 20px); border-radius: 50px;
+    }
+    .temp-ice { background: var(--ice-bg); color: var(--ice-color); }
+    .temp-hot { background: var(--hot-bg); color: var(--hot-color); }
+    /* ★ 가격 — 크게 */
+    .menu-item-price {
+      font-size: clamp(1rem, 2.2vw, 1.5rem); font-weight: 700; color: var(--gray);
+    }
+    .cart-count-bubble {
+      position: absolute; top: clamp(6px, 1vw, 12px); right: clamp(6px, 1vw, 12px);
+      background: var(--primary); color: #fff; border-radius: 50%;
+      width: clamp(24px, 4.5vw, 40px); height: clamp(24px, 4.5vw, 40px);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: clamp(0.85rem, 1.8vw, 1.2rem);
+    }
+
+    /* ═══════════════════════════════════
+       장바구니
+       세로: 하단 고정 바
+       가로: 오른쪽 패널 (고정 너비, 전체 높이)
+    ═══════════════════════════════════ */
+    .cart-section {
+      flex-shrink: 0;
+      border-top: 2.5px solid var(--border); background: #fff;
+      padding: clamp(10px, 1.8vh, 20px) clamp(12px, 2vw, 24px) clamp(12px, 2.2vh, 22px);
+    }
+    @media (orientation: landscape) and (min-width: 700px) {
+      .cart-section {
+        /* 오른쪽 패널로 변신 */
+        width: clamp(280px, 30vw, 420px);
+        flex-shrink: 0;
+        border-top: none;
+        border-left: 2.5px solid var(--border);
+        display: flex; flex-direction: column;
+        overflow-y: auto;
+        padding: clamp(14px, 2vh, 24px) clamp(14px, 2vw, 24px);
+      }
+      /* 가로 모드에서 장바구니 목록 높이 제한 해제 → 스크롤 */
+      .cart-items {
+        max-height: none !important;
+        flex: 1;
+        overflow-y: auto;
+      }
+      /* 주문하기 버튼을 패널 맨 아래에 고정 */
+      .order-btn {
+        margin-top: auto !important;
+        padding-top: clamp(18px, 3vh, 36px) !important;
+        padding-bottom: clamp(18px, 3vh, 36px) !important;
+      }
+    }
+    .cart-header-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: clamp(6px, 1.2vh, 14px);
+    }
+    /* ★ 장바구니 제목 */
+    .cart-title {
+      font-size: clamp(1.3rem, 3vw, 2.2rem); font-weight: 900; color: var(--primary);
+    }
+    /* ★ 합계 금액 */
+    .cart-total {
+      font-size: clamp(1.2rem, 2.8vw, 2rem); font-weight: 900; color: var(--primary);
+      background: var(--primary-light); border-radius: clamp(10px, 1.5vw, 16px);
+      padding: clamp(6px, 1vh, 12px) clamp(12px, 2vw, 24px);
+    }
+    .cart-empty {
+      text-align: center; color: #94a3b8;
+      font-size: clamp(1.1rem, 2.4vw, 1.7rem); padding: clamp(6px, 1.2vh, 14px) 0;
+    }
+    /* ★ 장바구니 항목 목록 — 높이 확보 */
+    .cart-items {
+      display: flex; flex-direction: column; gap: clamp(5px, 1vh, 10px);
+      max-height: clamp(110px, 19vh, 220px); overflow-y: auto;
+    }
+    .cart-item {
+      display: flex; align-items: center; gap: clamp(5px, 1vw, 12px);
+      background: #f8fafc; border-radius: clamp(10px, 1.5vw, 16px);
+      padding: clamp(8px, 1.4vh, 16px) clamp(10px, 1.8vw, 18px);
+    }
+    /* ★ 메뉴명 */
+    .cart-item-name {
+      flex: 1; font-size: clamp(1.05rem, 2.4vw, 1.7rem); font-weight: 700; color: var(--primary);
+    }
+    /* ★ 소계 */
+    .cart-item-subtotal {
+      font-size: clamp(1rem, 2.1vw, 1.5rem); color: var(--gray); font-weight: 700;
+      min-width: clamp(52px, 9vw, 100px); text-align: right;
+    }
+    /* ★ ±버튼 */
+    .qty-btn {
+      width: clamp(36px, 6.5vw, 60px); height: clamp(36px, 6.5vw, 60px);
+      border-radius: 50%; border: 2.5px solid var(--primary);
+      background: #fff; color: var(--primary);
+      font-size: clamp(1.3rem, 3vw, 2.2rem); font-weight: 900;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .qty-btn:active { background: var(--primary); color: #fff; }
+    /* ★ 수량 숫자 */
+    .cart-item-qty {
+      font-size: clamp(1.1rem, 2.4vw, 1.8rem); font-weight: 700;
+      min-width: clamp(24px, 4vw, 40px); text-align: center;
+    }
+    /* ★ 삭제 버튼 */
+    .cart-remove {
+      width: clamp(34px, 6vw, 54px); height: clamp(34px, 6vw, 54px);
+      border-radius: 50%; border: none; background: #ef4444; color: #fff;
+      font-size: clamp(0.9rem, 2vw, 1.4rem);
+      cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    /* ★ 주문하기 버튼 */
+    .order-btn {
+      width: 100%; margin-top: clamp(8px, 1.6vh, 18px);
+      padding: clamp(16px, 3.2vh, 36px) 0;
+      border-radius: clamp(12px, 2vw, 22px); border: none;
+      background: var(--primary); color: #fff;
+      font-size: clamp(1.7rem, 4vw, 3rem);
+      font-weight: 900; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(30,58,95,0.3);
+      transition: transform .1s;
+    }
+    .order-btn:active { transform: scale(0.97); }
+    .order-btn:disabled { background: #cbd5e1; box-shadow: none; cursor: not-allowed; }
+
+    /* ═══════════════════════════════════
+       고객번호 키패드 — 숫자 훨씬 크게
+    ═══════════════════════════════════ */
+    .keypad-screen {
+      display: flex; flex-direction: column;
+      width: 100%; height: 100%; background: #fff; overflow: hidden;
+    }
+    .keypad-input-wrap {
+      flex-shrink: 0;
+      padding: clamp(14px, 2.5vh, 36px) clamp(14px, 4vw, 52px) clamp(6px, 1.2vh, 16px);
+    }
+    .keypad-input-box {
+      width: 100%;
+      padding: clamp(18px, 3.2vh, 42px) clamp(14px, 3vw, 36px);
+      border: 2.5px solid #b0c4de; border-radius: clamp(14px, 2.5vw, 24px);
+      font-size: clamp(1.2rem, 3vw, 2.2rem); color: #94a3b8;
+      background: #f8fafc; text-align: center;
+      font-family: 'Noto Sans KR', sans-serif; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .keypad-input-box.has-value {
+      color: var(--primary); font-size: clamp(1.8rem, 5vw, 3.6rem);
+      letter-spacing: clamp(8px, 2.5vw, 22px); border-color: var(--primary);
+    }
+    .keypad-body {
+      flex: 1; display: flex; flex-direction: column;
+      /* overflow: hidden 제거 → 주문하기 버튼이 잘리지 않음 */
+      padding: clamp(6px, 1.2vh, 16px) clamp(14px, 4vw, 52px) clamp(14px, 2.5vh, 36px);
+      gap: clamp(6px, 1.2vh, 14px);
+      min-height: 0;
+    }
+    .keypad-rows {
+      /* 주문하기 버튼 높이(약 8vh)를 뺀 나머지를 차지 */
+      flex: 1; display: flex; flex-direction: column;
+      gap: clamp(6px, 1.2vh, 12px);
+      min-height: 0;
+    }
+    /* 모든 행 균등 flex:1 */
+    .keypad-row { flex: 1; display: flex; gap: clamp(6px, 1.2vh, 12px); min-height: 0; }
+
+    /* ★ 숫자 버튼 — 크게 */
+    .k-btn {
+      flex: 1; min-height: 0;
+      border: 2px solid #dde5ef; border-radius: clamp(12px, 2vw, 22px);
+      background: #fff;
+      /* 세로 4행: 버튼 1개 ≈ 17vh → 2/3 ≈ 11vh, 가로 3행: 버튼 1개 ≈ 22vh → 2/3 ≈ 15vh
+         vw·vh 중 큰 쪽 기준으로 크게 */
+      font-size: clamp(3.2rem, 14vh, 7rem);
+      font-weight: 700; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+      transition: background .1s, transform .08s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .k-btn:active { background: var(--primary-light); border-color: var(--primary); transform: scale(0.96); }
+    /* 지움 버튼 */
+    .k-btn.del { font-size: clamp(2.2rem, 10vh, 5rem); color: var(--gray); flex: 2; }
+
+    /* ★ 주문하기 버튼 */
+    .keypad-order-btn {
+      flex-shrink: 0;
+      width: 100%; padding: clamp(16px, 3.2vh, 36px) 0;
+      border: none; border-radius: clamp(12px, 2vw, 22px);
+      background: var(--primary); color: #fff;
+      font-size: clamp(1.7rem, 4vw, 3rem);
+      font-weight: 900; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(30,58,95,0.3);
+      transition: transform .1s;
+    }
+    .keypad-order-btn:active { transform: scale(0.97); }
+    .keypad-order-btn:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+
+    /* ═══════════════════════════════════
+       완료 화면
+    ═══════════════════════════════════ */
+    /* ── 결제방식 선택 화면 ── */
+    .payment-screen {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 100%; height: 100%; background: #fff; gap: clamp(1.2rem, 3vh, 2.4rem);
+      padding: clamp(1rem, 3vw, 2rem);
+    }
+    .payment-options {
+      display: flex; flex-direction: column; gap: clamp(1rem, 2.5vh, 2rem);
+      width: min(480px, 90%);
+    }
+    .payment-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 0.4em;
+      padding: clamp(1.4rem, 4vh, 2.8rem) clamp(1rem, 3vw, 2rem);
+      border: 3px solid #ddd; border-radius: 20px;
+      background: #fafafa; cursor: pointer;
+      font-size: clamp(1.5rem, 3.5vw, 2.4rem); font-weight: 700; color: #333;
+      transition: border-color .15s, background .15s, transform .1s;
+    }
+    .payment-btn:active { transform: scale(0.97); }
+    .payment-btn.cash     { border-color: #4caf8a; }
+    .payment-btn.cash:hover     { background: #e8f7f0; border-color: #2e9e6e; }
+    .payment-btn.transfer { border-color: #5b8dee; }
+    .payment-btn.transfer:hover { background: #eaf0fd; border-color: #3a6fd8; }
+    .payment-btn .pay-icon { font-size: clamp(2rem, 5vw, 3.2rem); }
+    .payment-btn .pay-sub  { font-size: clamp(0.85rem, 1.8vw, 1.15rem); font-weight: 400; color: #888; }
+
+    .done-screen {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      width: 100%; height: 100%;
+      gap: clamp(18px, 3vh, 44px);
+      background: #fff;
+      padding: clamp(24px, 5vw, 80px) clamp(20px, 6vw, 100px);
+      text-align: center;
+    }
+    /* 주문 완료! */
+    .done-title {
+      font-size: clamp(2.2rem, 6vw, 5rem);
+      font-weight: 900; color: var(--primary);
+    }
+    /* 고객번호 박스 */
+    .done-number-box {
+      background: var(--primary);
+      border-radius: clamp(16px, 2.5vw, 28px);
+      padding: clamp(18px, 3.5vw, 40px) clamp(36px, 8vw, 100px);
+      display: flex; flex-direction: column; align-items: center;
+      gap: clamp(6px, 1vh, 14px);
+      box-shadow: 0 8px 32px rgba(30,58,95,0.25);
+    }
+    .done-number-label {
+      font-size: clamp(1rem, 2.2vw, 1.8rem);
+      color: rgba(255,255,255,0.7); font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .done-number-val {
+      font-size: clamp(3rem, 9vw, 7.5rem);
+      font-weight: 900; color: #fff;
+      letter-spacing: clamp(8px, 2.5vw, 24px);
+      line-height: 1;
+    }
+    /* 호출 안내 박스 — 강조 */
+    .done-call-box {
+      background: var(--primary-light);
+      border: 3px solid var(--primary);
+      border-radius: clamp(16px, 2.5vw, 26px);
+      padding: clamp(18px, 3vw, 36px) clamp(28px, 6vw, 72px);
+      display: flex; flex-direction: column; align-items: center;
+      gap: clamp(8px, 1.2vh, 16px);
+      box-shadow: 0 4px 20px rgba(30,58,95,0.12);
+    }
+    .done-call-main {
+      font-size: clamp(2rem, 5.5vw, 4.5rem);
+      font-weight: 900; color: var(--primary);
+      line-height: 1.6; text-align: center;
+    }
+    .done-call-main strong {
+      font-size: clamp(2.6rem, 7.5vw, 6.5rem);
+      color: var(--primary);
+      background: #fff;
+      border-radius: 12px;
+      padding: 0 16px;
+      display: inline-block;
+      line-height: 1.2;
+    }
+    .done-call-sub {
+      font-size: clamp(1.3rem, 3vw, 2.6rem);
+      color: var(--gray); font-weight: 700;
+    }
+    /* 처음으로 버튼 */
+    .done-back-btn {
+      padding: clamp(16px, 3vh, 34px) clamp(36px, 8vw, 80px);
+      border-radius: clamp(14px, 2.5vw, 24px); border: none;
+      background: var(--primary); color: #fff;
+      font-size: clamp(1.4rem, 3.2vw, 2.6rem); font-weight: 900;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      box-shadow: 0 4px 24px rgba(30,58,95,0.28);
+      transition: transform .1s;
+    }
+    .done-back-btn:active { transform: scale(0.97); }
+
+    /* ═══════════════════════════════════
+       토스트 / 뱃지
+    ═══════════════════════════════════ */
+    .toast {
+      position: fixed; bottom: clamp(100px, 20vh, 180px); left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--primary); color: #fff;
+      padding: clamp(12px, 2.2vw, 22px) clamp(22px, 4.5vw, 40px);
+      border-radius: 50px; font-size: clamp(1.05rem, 2.4vw, 1.7rem);
+      font-weight: 700; opacity: 0; transition: all 0.3s;
+      pointer-events: none; z-index: 999; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .badge {
+      background: #ef4444; color: #fff; border-radius: 50%;
+      width: clamp(24px, 4.5vw, 36px); height: clamp(24px, 4.5vw, 36px);
+      font-size: clamp(0.8rem, 1.8vw, 1.1rem); font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-left: 7px; vertical-align: middle;
+    }
+
+    /* 키패드 행 — 방향별 show/hide */
+    .portrait-only  { display: flex; }
+    .landscape-only { display: none; }
+    @media (orientation: landscape) and (min-width: 700px) {
+      .portrait-only  { display: none; }
+      .landscape-only { display: flex; }
+    }
+
+    /* ═══════════════════════════════════════════════
+       가로 모드 (landscape) 전용 조정
+       700px 이상 & landscape = 태블릿 가로
+    ═══════════════════════════════════════════════ */
+    @media (orientation: landscape) and (min-width: 700px) {
+
+      /* ── 홈 화면: 버튼 2개를 나란히 ── */
+      .home-screen {
+        gap: clamp(16px, 3vw, 36px);
+        padding: clamp(16px, 3vw, 48px) clamp(40px, 10vw, 160px);
+      }
+      .home-logo    { font-size: clamp(1.8rem, 3.5vw, 3.2rem); }
+      .home-subtitle { font-size: clamp(1rem, 1.8vw, 1.6rem); margin-top: -8px; }
+      .home-btn-grid {
+        flex-direction: row;            /* 나란히 */
+        max-width: 100%;
+        gap: clamp(16px, 2.5vw, 36px);
+      }
+      .home-btn {
+        padding: clamp(20px, 4vh, 52px) 0;
+        font-size: clamp(2.4rem, 5.5vw, 5rem);
+        border-radius: clamp(18px, 2.5vw, 32px);
+      }
+
+      /* ── 공통 헤더: 세로 패딩 줄이기 ── */
+      .screen-header {
+        padding: clamp(8px, 1.2vh, 16px) clamp(14px, 2.5vw, 32px);
+      }
+      .screen-title  { font-size: clamp(1.3rem, 2.8vw, 2.2rem); }
+      .back-btn      { font-size: clamp(1.4rem, 2.8vw, 2.4rem); }
+      .order-type-tag { font-size: clamp(0.8rem, 1.4vw, 1.1rem); }
+
+      /* ── 카테고리 탭 ── */
+      .cat-tab {
+        padding: clamp(8px, 1.4vh, 16px) clamp(6px, 1.2vw, 14px);
+        font-size: clamp(1rem, 2vw, 1.5rem);
+        min-width: clamp(60px, 12vw, 120px);
+      }
+
+      /* ── 메뉴 아이템 크기 조정 ── */
+      .menu-item {
+        min-height: clamp(70px, 12vh, 130px);
+        padding: clamp(10px, 1.8vh, 20px) clamp(6px, 1vw, 14px);
+        gap: clamp(4px, 0.7vh, 8px);
+        border-radius: clamp(10px, 1.5vw, 18px);
+      }
+      .menu-item-name  { font-size: clamp(0.95rem, 2vw, 1.5rem); }
+      .menu-item-temp  { font-size: clamp(0.75rem, 1.4vw, 1.1rem); padding: 2px 10px; }
+      .menu-item-price { font-size: clamp(0.85rem, 1.4vw, 1.1rem); }
+      .cart-count-bubble {
+        width:  clamp(18px, 2.8vw, 28px);
+        height: clamp(18px, 2.8vw, 28px);
+        font-size: clamp(0.7rem, 1.2vw, 0.9rem);
+      }
+
+      /* ── 장바구니 패널 (오른쪽) ── */
+      .cart-section {
+        padding: clamp(12px, 1.8vh, 20px) clamp(12px, 1.6vw, 20px);
+      }
+      .cart-title    { font-size: clamp(1.1rem, 2vw, 1.6rem); }
+      .cart-total    { font-size: clamp(1rem, 1.8vw, 1.4rem); padding: 6px 14px; }
+      .cart-empty    { font-size: clamp(0.9rem, 1.6vw, 1.2rem); }
+      .cart-item {
+        padding: clamp(6px, 1vh, 12px) clamp(8px, 1.2vw, 14px);
+        gap: clamp(4px, 0.8vw, 8px);
+        border-radius: clamp(8px, 1.2vw, 12px);
+      }
+      .cart-item-name     { font-size: clamp(0.9rem, 1.6vw, 1.3rem); }
+      .cart-item-subtotal { font-size: clamp(0.85rem, 1.4vw, 1.1rem); min-width: 60px; }
+      .qty-btn {
+        width:  clamp(28px, 3.8vw, 42px);
+        height: clamp(28px, 3.8vw, 42px);
+        font-size: clamp(1rem, 2vw, 1.6rem);
+      }
+      .cart-item-qty  { font-size: clamp(0.9rem, 1.6vw, 1.3rem); min-width: 20px; }
+      .cart-remove {
+        width:  clamp(26px, 3.4vw, 38px);
+        height: clamp(26px, 3.4vw, 38px);
+        font-size: clamp(0.75rem, 1.4vw, 1rem);
+      }
+      .order-btn {
+        font-size: clamp(1.3rem, 2.4vw, 2rem);
+        padding: clamp(14px, 2.2vh, 24px) 0;
+        border-radius: clamp(10px, 1.5vw, 16px);
+        margin-top: clamp(8px, 1.2vh, 14px);
+      }
+
+      /* ── 고객번호 키패드: 세로 레이아웃 유지 + 좌우 여백으로 중앙 집중 ── */
+      .keypad-screen { flex-direction: column; } /* 혹시 row로 남은 경우 초기화 */
+      .keypad-input-wrap {
+        padding: clamp(12px, 1.8vh, 24px) clamp(80px, 22vw, 260px) clamp(4px, 0.8vh, 10px);
+      }
+      .keypad-body {
+        flex: 1;
+        padding: clamp(4px, 0.8vh, 10px) clamp(80px, 22vw, 260px) clamp(12px, 2vh, 24px);
+        gap: clamp(6px, 1.2vh, 14px);
+      }
+      /* 3행이 화면 높이를 균등 분할 */
+      .keypad-rows { gap: clamp(6px, 1.2vh, 12px); }
+      .keypad-row  { gap: clamp(6px, 1.2vh, 12px); }
+      .k-btn {
+        /* 가로 3행: 버튼 1개 ≈ 25vh → 2/3 ≈ 16vh */
+        font-size: clamp(3rem, 16vh, 6.5rem);
+        border-radius: clamp(10px, 1.5vw, 18px);
+        min-height: 0;
+      }
+      .k-btn.del { font-size: clamp(2rem, 10vh, 4.5rem); }
+      .keypad-order-btn {
+        font-size: clamp(1.3rem, 2.8vh, 2.4rem);
+        padding: clamp(12px, 2.2vh, 24px) 0;
+        border-radius: clamp(10px, 1.5vw, 16px);
+      }
+      .keypad-input-box {
+        padding: clamp(14px, 2.5vh, 28px) clamp(12px, 2vw, 24px);
+        font-size: clamp(1rem, 2.2vh, 1.8rem);
+      }
+      .keypad-input-box.has-value {
+        font-size: clamp(1.6rem, 3.5vh, 3rem);
+        letter-spacing: clamp(8px, 1.8vh, 18px);
+      }
+
+      /* ── 완료 화면: 가로도 세로와 동일 중앙 정렬 유지, 크기만 조정 ── */
+      .done-screen {
+        flex-direction: column;
+        gap: clamp(14px, 2.5vh, 32px);
+        padding: clamp(12px, 2.5vw, 40px) clamp(60px, 16vw, 200px);
+      }
+      .done-title       { font-size: clamp(1.8rem, 4.5vh, 4rem); }
+      .done-number-box  { padding: clamp(12px, 2.2vh, 28px) clamp(32px, 6vw, 80px); }
+      .done-number-val  { font-size: clamp(2.4rem, 7vh, 6rem); letter-spacing: clamp(6px, 2vh, 20px); }
+      .done-number-label { font-size: clamp(0.9rem, 1.6vh, 1.5rem); }
+      .done-call-box    { padding: clamp(12px, 2vh, 24px) clamp(20px, 4vw, 52px); }
+      .done-call-main   { font-size: clamp(1.6rem, 4vh, 3.4rem); }
+      .done-call-main strong { font-size: clamp(2rem, 5.5vh, 4.8rem); }
+      .done-call-sub    { font-size: clamp(1.1rem, 2.5vh, 2.2rem); }
+      .done-back-btn {
+        padding: clamp(12px, 2.2vh, 26px) clamp(28px, 6vw, 72px);
+        font-size: clamp(1.2rem, 2.8vh, 2.2rem);
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+  const { useState, useEffect } = React;
+
+  /* ── 다국어 번역 ── */
+  const T = {
+    ko: {
+      loading:     '메뉴를 불러오는 중...',
+      selectHow:   '이용 방법을 선택해주세요',
+      dineIn:      '매장',
+      takeOut:     '포장',
+      menu:        '메뉴',
+      cart:        '장바구니',
+      total:       '합계',
+      selectMenu:  '메뉴를 선택해주세요',
+      order:       '주문하기',
+      custNum:     '고객번호',
+      custHint:    '휴대폰 번호 뒤 4자리 입력',
+      del:         '지움',
+      sending:     '전송 중...',
+      done:        '주문 완료!',
+      numLabel:    '고객번호',
+      callMsg:     (n) => `음료가 준비되면 ${n}번으로 불러드립니다`,
+      remember:    '번호를 기억해 주세요',
+      goBack:      '처음으로',
+      dineTag:     (t) => `[${t}]`,
+      cats:        { '커피':'커피', '차':'차', '에이드':'에이드', '논커피':'논커피' },
+      payTitle:    '결제 방식을 선택해주세요',
+      payCash:     '현금 / 쿠폰결제',
+      payCashSub:  '현금 또는 쿠폰으로 결제',
+      payTransfer: '계좌이체',
+      payTransferSub: '계좌번호로 이체',
+    },
+    en: {
+      loading:     'Loading menu...',
+      selectHow:   'Please select how you would like to order',
+      dineIn:      'Dine In',
+      takeOut:     'Take Out',
+      menu:        'Menu',
+      cart:        'Cart',
+      total:       'Total',
+      selectMenu:  'Please select a menu item',
+      order:       'Place Order',
+      custNum:     'Customer Number',
+      custHint:    'Enter last 4 digits of your phone',
+      del:         'Del',
+      sending:     'Sending...',
+      done:        'Order Complete!',
+      numLabel:    'Your Number',
+      callMsg:     (n) => `We'll call number ${n} when your order is ready`,
+      remember:    'Please remember your number',
+      goBack:      'Back to Start',
+      dineTag:     (t) => t === '매장' ? '[Dine In]' : '[Take Out]',
+      cats:        { '커피':'Coffee', '차':'Tea', '에이드':'Ade', '논커피':'Non-Coffee' },
+      payTitle:    'Select Payment Method',
+      payCash:     'Cash / Coupon',
+      payCashSub:  'Pay with cash or coupon',
+      payTransfer: 'Bank Transfer',
+      payTransferSub: 'Pay via bank transfer',
+    },
+    ru: {
+      loading:     'Загрузка меню...',
+      selectHow:   'Выберите способ получения',
+      dineIn:      'В зале',
+      takeOut:     'С собой',
+      menu:        'Меню',
+      cart:        'Корзина',
+      total:       'Итого',
+      selectMenu:  'Пожалуйста, выберите блюдо',
+      order:       'Заказать',
+      custNum:     'Номер клиента',
+      custHint:    'Введите последние 4 цифры телефона',
+      del:         'Удал.',
+      sending:     'Отправка...',
+      done:        'Заказ принят!',
+      numLabel:    'Ваш номер',
+      callMsg:     (n) => `Мы вызовем номер ${n}, когда заказ будет готов`,
+      remember:    'Запомните ваш номер',
+      goBack:      'На главную',
+      dineTag:     (t) => t === '매장' ? '[В зале]' : '[С собой]',
+      cats:        { '커피':'Кофе', '차':'Чай', '에이드':'Напитки', '논커피':'Без кофеина' },
+      payTitle:    'Выберите способ оплаты',
+      payCash:     'Наличные / Купон',
+      payCashSub:  'Оплата наличными или купоном',
+      payTransfer: 'Банковский перевод',
+      payTransferSub: 'Оплата через банковский перевод',
+    },
+  };
+
+  const fullName = (item) =>
+    item.temp ? `${item.baseName.replace('\n','')} (${item.temp})` : item.baseName.replace('\n','');
+
+  /* ── 메뉴 로딩 화면 ── */
+  const LoadingScreen = ({ lang='ko' }) => {
+    const t = T[lang] || T.ko;
+    return (
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'100vh',gap:20,background:'#f0f4f8'}}>
+        <div style={{fontSize:'4rem'}}>☕</div>
+        <div style={{fontSize:'clamp(1.2rem,3vw,2rem)',fontWeight:700,color:'#1e3a5f'}}>{t.loading}</div>
+      </div>
+    );
+  };
+
+  const Toast = ({ msg }) => <div className={`toast ${msg ? 'show' : ''}`}>{msg}</div>;
+
+  /* ── 홈 ── */
+  const LANGS = [
+    { code:'ko', flag:'https://flagcdn.com/w80/kr.png', label:'한국어' },
+    { code:'en', flag:'https://flagcdn.com/w80/us.png', label:'English' },
+    { code:'ru', flag:'https://flagcdn.com/w80/ru.png', label:'Русский' },
+  ];
+  const HomeScreen = ({ onSelect, lang, setLang }) => {
+    const t = T[lang] || T.ko;
+    return (
+      <div className="home-screen">
+        {/* 언어 선택 */}
+        <div className="lang-selector">
+          {LANGS.map(l => (
+            <button
+              key={l.code}
+              className={`lang-btn ${lang===l.code?'active':''}`}
+              onClick={() => setLang(l.code)}
+              title={l.label}
+            >
+              <img
+                src={l.flag}
+                alt={l.label}
+                style={{width:'100%',height:'100%',objectFit:'cover',borderRadius:'50%',display:'block'}}
+              />
+            </button>
+          ))}
+        </div>
+        <div>
+          <div className="home-logo">☕ {t.order}</div>
+          <div className="home-subtitle">{t.selectHow}</div>
+        </div>
+        <div className="home-btn-grid">
+          <button className="home-btn" onClick={() => onSelect('매장')}>{t.dineIn}</button>
+          <button className="home-btn" onClick={() => onSelect('포장')}>{t.takeOut}</button>
+        </div>
+      </div>
+    );
+  };
+
+  /* ── 메뉴 + 장바구니 ── */
+  const MenuScreen = ({ orderType, onBack, onNext, categories, menuData, lang='ko', initialCart=[] }) => {
+    const [activeCat, setActiveCat] = useState(categories[0] || '');
+    const t = T[lang] || T.ko;
+    const [cart, setCart] = useState(initialCart);
+    const [toast, setToast] = useState('');
+
+    const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 1600); };
+
+    const addToCart = (item) => {
+      const displayName =
+        (lang==='en' && item.name_en) ? item.name_en + (item.temp ? ` (${item.temp})` : '') :
+        (lang==='ru' && item.name_ru) ? item.name_ru + (item.temp ? ` (${item.temp})` : '') :
+        fullName(item);
+      // Firebase에는 항상 한국어 이름 저장
+      const koName = fullName(item);
+      setCart(prev => {
+        const exists = prev.find(c => c.id === item.id);
+        if (exists) { showToast(`${displayName} +1`); return prev.map(c => c.id===item.id ? {...c, qty:c.qty+1} : c); }
+        showToast(`${displayName} 담았습니다`);
+        return [...prev, { id:item.id, name: koName, displayName, price:item.price, qty:1 }];
+      });
+    };
+
+    const changeQty = (id, delta) =>
+      setCart(prev => prev.map(c => c.id===id ? {...c, qty:c.qty+delta} : c).filter(c => c.qty > 0));
+
+    const totalCount = cart.reduce((s,c) => s+c.qty, 0);
+    const totalPrice = cart.reduce((s,c) => s+c.price*c.qty, 0);
+
+    return (
+      <div className="menu-screen">
+        <div className="screen-header">
+          <button className="back-btn" onClick={onBack}>←</button>
+          <div className="screen-title">{t.menu} <span className="order-type-tag">{t.dineTag(orderType)}</span></div>
+        </div>
+
+        <div className="cat-tabs">
+          {categories.map(cat => (
+            <button key={cat} className={`cat-tab cat-${cat} ${activeCat===cat?'active':''}`} onClick={() => setActiveCat(cat)}>
+              {(t.cats && t.cats[cat]) ? t.cats[cat] : cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="menu-body">
+        <div className="menu-grid-wrap">
+          <div className="menu-grid">
+            {(menuData[activeCat]||[]).map(item => {
+              const inCart = cart.find(c => c.id===item.id);
+              return (
+                <div key={item.id} className={`menu-item ${inCart?'in-cart':''}`} onClick={() => addToCart(item)}>
+                  <div className="menu-item-name">
+                    {(lang==='en' && item.name_en) ? item.name_en :
+                     (lang==='ru' && item.name_ru) ? item.name_ru :
+                     item.baseName}
+                  </div>
+                  {item.temp && (
+                    <div className={`menu-item-temp ${item.temp==='ICE'?'temp-ice':'temp-hot'}`}>{item.temp}</div>
+                  )}
+                  <div className="menu-item-price">{item.price.toLocaleString()}원</div>
+                  {inCart && <div className="cart-count-bubble">{inCart.qty}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="cart-section">
+          <div className="cart-header-row">
+            <div className="cart-title">{t.cart}{totalCount>0&&<span className="badge">{totalCount}</span>}</div>
+            {totalCount>0 && <div className="cart-total">{t.total} {totalPrice.toLocaleString()}원</div>}
+          </div>
+          {cart.length===0 ? (
+            <div className="cart-empty">{t.selectMenu}</div>
+          ) : (
+            <div className="cart-items">
+              {cart.map(c => (
+                <div key={c.id} className="cart-item">
+                  <div className="cart-item-name">{c.displayName || c.name}</div>
+                  <div className="cart-item-subtotal">{(c.price*c.qty).toLocaleString()}원</div>
+                  <button className="qty-btn" onClick={() => changeQty(c.id,-1)}>−</button>
+                  <div className="cart-item-qty">{c.qty}</div>
+                  <button className="qty-btn" onClick={() => changeQty(c.id,1)}>+</button>
+                  <button className="cart-remove" onClick={() => setCart(p => p.filter(x => x.id!==c.id))}>✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <button className="order-btn" disabled={cart.length===0} onClick={() => onNext(cart)}>{t.order}</button>
+        </div>
+        </div>{/* .menu-body */}
+        <Toast msg={toast} />
+      </div>
+    );
+  };
+
+  /* ── 고객번호 키패드 ── */
+  const PaymentScreen = ({ onBack, onSelect, lang='ko' }) => {
+    const t = T[lang] || T.ko;
+    return (
+      <div className="payment-screen">
+        <div className="screen-header" style={{width:'100%'}}>
+          <button className="back-btn" onClick={onBack}>←</button>
+          <div className="screen-title">{t.payTitle}</div>
+        </div>
+        <div className="payment-options">
+          <button className="payment-btn cash" onClick={() => onSelect('현금/쿠폰결제')}>
+            <span className="pay-icon">💵</span>
+            <span>{t.payCash}</span>
+            <span className="pay-sub">{t.payCashSub}</span>
+          </button>
+          <button className="payment-btn transfer" onClick={() => onSelect('계좌이체')}>
+            <span className="pay-icon">🏦</span>
+            <span>{t.payTransfer}</span>
+            <span className="pay-sub">{t.payTransferSub}</span>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const KeypadScreen = ({ onBack, onOrder, loading, lang='ko' }) => {
+    const [input, setInput] = useState('');
+    const t = T[lang] || T.ko;
+    const press = (key) => {
+      if (key==='지움') { setInput(p => p.slice(0,-1)); return; }
+      if (input.length>=4) return;
+      setInput(p => p+key);
+    };
+    return (
+      <div className="keypad-screen">
+        <div className="screen-header">
+          <button className="back-btn" onClick={onBack}>←</button>
+          <div className="screen-title">{t.custNum}</div>
+        </div>
+        <div className="keypad-input-wrap">
+          <div className={`keypad-input-box ${input?'has-value':''}`}>
+            {input ? input.split('').join('  ') : t.custHint}
+          </div>
+        </div>
+        <div className="keypad-body">
+          <div className="keypad-rows">
+            {/* 세로: 1-2-3 / 4-5-6 / 7-8-9 / 0-지움 (4행) */}
+            {/* 가로: 1-2-3-4 / 5-6-7-8 / 9-0-지움 (3행) — CSS로 show/hide */}
+
+            {/* ── 세로 전용 행 ── */}
+            <div className="keypad-row portrait-only">
+              {['1','2','3'].map(k => <button key={k} className="k-btn" onClick={() => press(k)}>{k}</button>)}
+            </div>
+            <div className="keypad-row portrait-only">
+              {['4','5','6'].map(k => <button key={k} className="k-btn" onClick={() => press(k)}>{k}</button>)}
+            </div>
+            <div className="keypad-row portrait-only">
+              {['7','8','9'].map(k => <button key={k} className="k-btn" onClick={() => press(k)}>{k}</button>)}
+            </div>
+            <div className="keypad-row portrait-only">
+              <button className="k-btn" onClick={() => press('0')}>0</button>
+              <button className="k-btn del" style={{flex:2}} onClick={() => press('지움')}>{t.del}</button>
+            </div>
+
+            {/* ── 가로 전용 행 ── */}
+            <div className="keypad-row landscape-only">
+              {['1','2','3','4'].map(k => <button key={k} className="k-btn" onClick={() => press(k)}>{k}</button>)}
+            </div>
+            <div className="keypad-row landscape-only">
+              {['5','6','7','8'].map(k => <button key={k} className="k-btn" onClick={() => press(k)}>{k}</button>)}
+            </div>
+            <div className="keypad-row landscape-only">
+              <button className="k-btn" onClick={() => press('9')}>9</button>
+              <button className="k-btn" onClick={() => press('0')}>0</button>
+              <button className="k-btn del" style={{flex:2}} onClick={() => press('지움')}>{t.del}</button>
+            </div>
+          </div>
+          <button
+            className="keypad-order-btn"
+            onClick={() => { if(input.length===4 && !loading) onOrder(input); }}
+            disabled={input.length!==4 || loading}
+          >
+            {loading ? t.sending : t.order}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  /* ── 완료 ── */
+  const DoneScreen = ({ customerNum, onHome, lang='ko' }) => {
+    const t = T[lang] || T.ko;
+    return (
+    <div className="done-screen">
+
+      <div className="done-title">{t.done}</div>
+
+      <div className="done-number-box">
+        <div className="done-number-label">{t.numLabel}</div>
+        <div className="done-number-val">{customerNum}</div>
+      </div>
+
+      <div className="done-call-box">
+        <div className="done-call-main">
+          {t.callMsg(customerNum).split(customerNum+'번').length > 1
+            ? <>{t.callMsg(customerNum).split(customerNum+'번')[0]}<strong>{customerNum}{lang==='ko'?'번':''}</strong>{t.callMsg(customerNum).split(customerNum+'번')[1]}</>
+            : t.callMsg(customerNum).split(String(customerNum)).map((part, i, arr) =>
+                i < arr.length - 1
+                  ? <React.Fragment key={i}>{part}<strong>{customerNum}</strong></React.Fragment>
+                  : <React.Fragment key={i}>{part}</React.Fragment>
+              )
+          }
+        </div>
+        <div className="done-call-sub">{t.remember}</div>
+      </div>
+
+      <button className="done-back-btn" onClick={onHome}>{t.goBack}</button>
+    </div>
+    );
+  };
+
+  /* ── 메인 ── */
+  const App = () => {
+    const [screen, setScreen]           = useState('home');
+    const [orderType, setOrderType]     = useState('');
+    const [cart, setCart]               = useState([]);
+    const [customerNum, setCustomerNum] = useState('');
+    const [loading, setLoading]         = useState(false);
+    const [lang, setLang]               = useState('ko');
+    const [paymentMethod, setPaymentMethod] = useState('');
+
+    // Firebase에서 메뉴 실시간 로드
+    const [menuReady, setMenuReady]     = useState(false);
+    const [categories, setCategories]   = useState([]);
+    const [menuData, setMenuData]       = useState({});
+
+    useEffect(() => {
+      const ref = window.__db.ref('menu');
+      ref.on('value', snap => {
+        const raw = snap.val();
+        if (!raw) {
+          // Firebase에 메뉴 데이터가 없으면 기본값 사용
+          setCategories(['커피','차','에이드','논커피']);
+          setMenuData({
+            커피: [
+              { id:'c1', baseName:'아메리카노', temp:'ICE', price:1000 },
+              { id:'c2', baseName:'아메리카노', temp:'HOT', price:1000 },
+              { id:'c3', baseName:'카페라떼',   temp:'ICE', price:2000 },
+              { id:'c4', baseName:'카페라떼',   temp:'HOT', price:2000 },
+              { id:'c5', baseName:'아샷추',      temp:'ICE', price:2000 },
+            ],
+            차: [
+              { id:'t1',  baseName:'한라봉차',  temp:'HOT', price:1000 },
+              { id:'t2',  baseName:'청귤차',     temp:'HOT', price:1000 },
+              { id:'t3',  baseName:'생강차',     temp:'HOT', price:1000 },
+              { id:'t4',  baseName:'레몬차',     temp:'HOT', price:1000 },
+              { id:'t5',  baseName:'애플시나몬', temp:'ICE', price:1000 },
+              { id:'t6',  baseName:'애플시나몬', temp:'HOT', price:1000 },
+              { id:'t7',  baseName:'페퍼민트',   temp:'ICE', price:1000 },
+              { id:'t8',  baseName:'페퍼민트',   temp:'HOT', price:1000 },
+              { id:'t9',  baseName:'캐모마일',   temp:'ICE', price:1000 },
+              { id:'t10', baseName:'캐모마일',   temp:'HOT', price:1000 },
+              { id:'t11', baseName:'히비스커스', temp:'ICE', price:1000 },
+              { id:'t12', baseName:'히비스커스', temp:'HOT', price:1000 },
+            ],
+            에이드: [
+              { id:'a1', baseName:'샤인머스켓\n에이드', temp:null, price:2000 },
+              { id:'a2', baseName:'패션후르츠\n에이드', temp:null, price:2000 },
+              { id:'a3', baseName:'자몽에이드',           temp:null, price:2000 },
+              { id:'a4', baseName:'레몬에이드',           temp:null, price:2000 },
+            ],
+            논커피: [
+              { id:'n1', baseName:'아이스티',          temp:'ICE', price:1000 },
+              { id:'n2', baseName:'밀크티',            temp:'ICE', price:2000 },
+              { id:'n3', baseName:'밀크티',            temp:'HOT', price:2000 },
+              { id:'n4', baseName:'자몽허니\n블랙티', temp:'ICE', price:2000 },
+              { id:'n5', baseName:'딸기라떼',          temp:'ICE', price:3000 },
+            ],
+          });
+        } else {
+          // Firebase 데이터 구조: { categories: [...], items: { id: {...} } }
+          const cats = raw.categories || [];
+          const items = raw.items || {};
+          const built = {};
+          cats.forEach(cat => {
+            built[cat] = Object.values(items)
+              .filter(it => it.category === cat && it.available !== false)
+              .sort((a, b) => (a.order||0) - (b.order||0));
+          });
+          setCategories(cats);
+          setMenuData(built);
+        }
+        setMenuReady(true);
+      });
+      return () => ref.off('value');
+    }, []);
+
+    const handleOrder = async (phoneDigits) => {
+      setLoading(true);
+      try {
+        // 오늘 날짜 키 (예: "2025-01-15")
+        const today = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD
+
+        // Firebase 트랜잭션으로 오늘의 주문번호 원자적 증가
+        const counterRef = window.__db.ref('orderCounter/' + today);
+        const snap = await counterRef.transaction(cur => (cur || 0) + 1);
+        const orderNum = snap.snapshot.val();
+
+        await window.__db.ref('orders').push({
+          orderNum,
+          orderType,
+          items: cart.map(c => ({ name:c.name, qty:c.qty, price:c.price })),
+          totalPrice: cart.reduce((s,c) => s+c.price*c.qty, 0),
+          paymentMethod,
+          customerNum: phoneDigits,
+          lang,
+          createdAt: Date.now(),
+          status: 'pending'
+        });
+        setCustomerNum(phoneDigits);
+        setScreen('done');
+      } catch (err) {
+        alert('주문 전송 실패:\n' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const resetHome = () => { setScreen('home'); setOrderType(''); setCart([]); setCustomerNum(''); setPaymentMethod(''); };
+
+    if (!menuReady) return <LoadingScreen lang={lang} />;
+    if (screen==='home')    return <HomeScreen onSelect={t => { setOrderType(t); setScreen('menu'); }} lang={lang} setLang={setLang} />;
+    if (screen==='menu')    return <MenuScreen orderType={orderType} onBack={resetHome} onNext={c => { setCart(c); setScreen('payment'); }} categories={categories} menuData={menuData} lang={lang} initialCart={cart} />;
+    if (screen==='payment') return <PaymentScreen onBack={() => setScreen('menu')} onSelect={m => { setPaymentMethod(m); setScreen('keypad'); }} lang={lang} />;
+    if (screen==='keypad')  return <KeypadScreen onBack={() => setScreen('payment')} onOrder={handleOrder} loading={loading} lang={lang} />;
+    if (screen==='done')    return <DoneScreen customerNum={customerNum} onHome={resetHome} lang={lang} />;
+  };
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>

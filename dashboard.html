@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>주방 주문 모니터</title>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script>
+    firebase.initializeApp({
+      apiKey: "AIzaSyD28GX3TO7uuHDkybNbVMY-OTSbMddkNTg",
+      authDomain: "dream-cafe-c8816.firebaseapp.com",
+      databaseURL: "https://dream-cafe-c8816-default-rtdb.firebaseio.com",
+      projectId: "dream-cafe-c8816",
+      storageBucket: "dream-cafe-c8816.firebasestorage.app",
+      messagingSenderId: "972509301901",
+      appId: "1:972509301901:web:95166d729de2b3272d66c4"
+    });
+    window.__db = firebase.database();
+  </script>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #0f172a; color: #f1f5f9; min-height: 100vh;
+    }
+
+    /* ══════════════════════════════
+       헤더
+    ══════════════════════════════ */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 28px; background: #1e293b;
+      border-bottom: 3px solid #334155;
+      position: sticky; top: 0; z-index: 100;
+      gap: 16px;
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .header-logo {
+      font-size: clamp(1.2rem, 1.6vw, 1.9rem);
+      font-weight: 900; color: #60a5fa; letter-spacing: -1px; white-space: nowrap;
+    }
+
+    /* 이전 주문 기록 버튼 */
+    .history-open-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: clamp(8px,.9vw,13px) clamp(14px,1.4vw,22px);
+      border-radius: 50px; border: 2px solid #3b82f6;
+      background: #1e3a5f; color: #93c5fd;
+      font-size: clamp(0.9rem, 1.1vw, 1.25rem); font-weight: 700;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      transition: all .2s; white-space: nowrap;
+    }
+    .history-open-btn:hover { background: #2563EB; color: #fff; border-color: #2563EB; }
+
+    .header-center { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; }
+    .conn-row { display: flex; align-items: center; gap: 8px; }
+    .conn-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; flex-shrink: 0; }
+    .conn-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .conn-label { font-size: clamp(0.85rem, 1vw, 1.1rem); color: #94a3b8; font-weight: 600; }
+    .clock {
+      font-size: clamp(1.4rem, 2vw, 2.4rem);
+      font-weight: 900; font-variant-numeric: tabular-nums; color: #f1f5f9;
+    }
+    .header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+    /* 음성 토글 */
+    .voice-toggle {
+      display: flex; align-items: center; gap: 8px;
+      padding: clamp(8px,.9vw,13px) clamp(12px,1.2vw,20px);
+      border-radius: 50px; border: 2px solid #334155;
+      background: #0f172a; color: #94a3b8;
+      font-size: clamp(0.85rem, 1vw, 1.2rem); font-weight: 700;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      transition: all .2s; white-space: nowrap;
+    }
+    .voice-toggle.on { border-color: #22c55e; color: #22c55e; background: #052e16; }
+    .voice-toggle .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .voice-toggle.on .dot { animation: blink 1.4s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .count-badge {
+      background: #2563EB; color: #fff;
+      padding: clamp(10px,1vw,14px) clamp(16px,1.6vw,26px);
+      border-radius: 50px; font-weight: 900;
+      font-size: clamp(1rem, 1.3vw, 1.6rem); white-space: nowrap;
+    }
+    .count-badge.urgent { background: #dc2626; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+    /* 음성 알림 토스트 */
+    .voice-toast {
+      position: fixed; top: 90px; left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #052e16; border: 2px solid #22c55e; color: #4ade80;
+      padding: 14px 32px; border-radius: 14px;
+      font-size: clamp(1rem, 1.3vw, 1.5rem); font-weight: 700;
+      opacity: 0; transition: all .35s; pointer-events: none;
+      z-index: 300; white-space: nowrap;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+    }
+    .voice-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ══════════════════════════════
+       빈 화면
+    ══════════════════════════════ */
+    .empty {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: calc(100vh - 80px); gap: 20px;
+    }
+    .empty-icon { font-size: clamp(4rem, 6vw, 8rem); }
+    .empty-text { font-size: clamp(1.6rem, 2.4vw, 3rem); font-weight: 700; color: #475569; }
+    .empty-sub  { font-size: clamp(1rem, 1.3vw, 1.6rem); color: #334155; }
+
+    /* ══════════════════════════════
+       주문 그리드 (3열 고정)
+    ══════════════════════════════ */
+    .orders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(14px, 1.6vw, 26px);
+      padding: clamp(16px, 1.8vw, 28px);
+      padding-bottom: 80px;
+      align-items: start;
+    }
+
+    /* ══════════════════════════════
+       주문 카드
+    ══════════════════════════════ */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-14px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .order-card {
+      background: #1e293b; border: 3px solid #334155;
+      border-radius: clamp(16px, 1.6vw, 26px); overflow: hidden;
+      animation: slideIn .35s cubic-bezier(.34,1.56,.64,1);
+      transition: border-color .2s, transform .15s;
+    }
+    .order-card:hover { border-color: #60a5fa; transform: translateY(-3px); }
+    .order-card.urgent-card { border-color: #ef4444; }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: clamp(14px, 1.6vw, 24px) clamp(18px, 2vw, 30px);
+      border-bottom: 2px solid #334155; background: #0f172a;
+    }
+    .order-num { font-size: clamp(2rem, 3.2vw, 4rem); font-weight: 900; color: #f1f5f9; }
+    .type-badge {
+      padding: clamp(6px,.8vw,12px) clamp(16px,1.8vw,28px);
+      border-radius: 50px; font-size: clamp(1.3rem, 2vw, 2.4rem); font-weight: 900;
+    }
+    .type-매장 { background: #1d4ed8; color: #bfdbfe; }
+    .type-포장 { background: #7c3aed; color: #ede9fe; }
+    .payment-badge {
+      padding: clamp(4px,.5vw,8px) clamp(10px,1.2vw,18px);
+      border-radius: 50px; font-size: clamp(1rem, 1.5vw, 1.8rem); font-weight: 700;
+      background: #1e3a2f; color: #6ee7b7; border: 1.5px solid #34d399;
+    }
+
+    .card-body { padding: clamp(14px, 1.6vw, 24px) clamp(18px, 2vw, 30px); }
+    .item-list { display: flex; flex-direction: column; gap: clamp(8px,.9vw,14px); margin-bottom: clamp(12px,1.2vw,18px); }
+
+    /* ── 주문 항목 행 (수량 조절 + 삭제 포함) ── */
+    .item-row {
+      display: flex; align-items: center; gap: clamp(6px,.7vw,10px);
+      background: #0f172a; border-radius: clamp(10px,1vw,16px);
+      padding: clamp(10px,1.1vw,18px) clamp(12px,1.4vw,22px);
+    }
+    .item-name { flex: 1; font-size: clamp(1.3rem, 2.2vw, 2.8rem); font-weight: 700; color: #f1f5f9; }
+    /* 수량 조절 버튼 */
+    .item-qty-btn {
+      width: clamp(32px,2.8vw,48px); height: clamp(32px,2.8vw,48px);
+      border-radius: 50%; border: 2px solid #475569;
+      background: #1e293b; color: #94a3b8;
+      font-size: clamp(1rem,1.6vw,2rem); font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s; flex-shrink: 0;
+    }
+    .item-qty-btn:hover { border-color: #60a5fa; color: #60a5fa; background: #1e3a5f; }
+    .item-qty-btn:active { transform: scale(0.92); }
+    .item-qty-num {
+      font-size: clamp(1.2rem,2vw,2.6rem); font-weight: 900; color: #fff;
+      min-width: clamp(28px,2.5vw,44px); text-align: center; flex-shrink: 0;
+    }
+    /* 삭제 버튼 */
+    .item-del-btn {
+      width: clamp(30px,2.5vw,44px); height: clamp(30px,2.5vw,44px);
+      border-radius: 50%; border: none;
+      background: #450a0a; color: #fca5a5;
+      font-size: clamp(0.85rem,1.3vw,1.6rem); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s; flex-shrink: 0;
+    }
+    .item-del-btn:hover { background: #dc2626; color: #fff; }
+    .item-del-btn:active { transform: scale(0.92); }
+
+    /* 고객번호 */
+    .customer-row {
+      background: #0f172a; border-radius: clamp(10px,1vw,16px);
+      padding: clamp(10px,1.1vw,18px) clamp(12px,1.4vw,22px);
+      margin-bottom: clamp(10px,1vw,16px);
+      display: flex; align-items: center; gap: clamp(10px,1vw,16px);
+    }
+    .customer-label { color: #64748b; font-weight: 700; font-size: clamp(1.1rem,1.5vw,1.9rem); white-space: nowrap; }
+    .customer-val { color: #60a5fa; font-weight: 900; font-size: clamp(1.8rem,3vw,3.8rem); letter-spacing: clamp(4px,.6vw,12px); }
+
+    .elapsed { font-size: clamp(1.1rem,1.5vw,1.9rem); color: #475569; margin-bottom: clamp(10px,1.2vw,18px); }
+    .elapsed.warn   { color: #f59e0b; font-weight: 700; }
+    .elapsed.urgent { color: #ef4444; font-weight: 900; }
+
+    /* ── 버튼 행: 호출 / 완료 / 취소 ── */
+    .action-row {
+      display: flex; gap: clamp(8px,1vw,14px); margin-top: 0;
+    }
+
+    /* 호출 버튼 (청록) */
+    .call-btn {
+      flex: 2;
+      padding: clamp(14px,1.8vw,28px) clamp(4px,.6vw,10px);
+      border: 2.5px solid #0d9488; border-radius: clamp(12px,1.2vw,20px);
+      background: #042f2e; color: #2dd4bf;
+      font-size: clamp(1.2rem,1.9vw,2.4rem); font-weight: 900;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      transition: all .15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .call-btn:hover   { background: #0d9488; color: #fff; border-color: #0d9488; }
+    .call-btn:active  { transform: scale(0.97); }
+    .call-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .call-btn.speaking {
+      background: #0d9488; color: #fff; border-color: #0d9488;
+      animation: speaking-pulse .6s infinite alternate;
+    }
+
+    /* 완료 버튼 (초록) */
+    .complete-btn {
+      flex: 2;
+      padding: clamp(14px,1.8vw,28px) clamp(4px,.6vw,10px);
+      border: none; border-radius: clamp(12px,1.2vw,20px);
+      background: #16a34a; color: #fff;
+      font-size: clamp(1.2rem,1.9vw,2.4rem); font-weight: 900;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      transition: background .15s, transform .1s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .complete-btn:hover   { background: #15803d; }
+    .complete-btn:active  { transform: scale(0.97); }
+    .complete-btn:disabled { background: #374151; cursor: not-allowed; }
+
+    @keyframes speaking-pulse {
+      from { box-shadow: 0 0 0 0 rgba(13,148,136,0.5); }
+      to   { box-shadow: 0 0 0 16px rgba(13,148,136,0); }
+    }
+
+    /* 주문 취소 버튼 */
+    .cancel-btn {
+      flex: 1;
+      padding: clamp(14px,1.8vw,28px) clamp(8px,1vw,14px);
+      border: 2.5px solid #7f1d1d; border-radius: clamp(12px,1.2vw,20px);
+      background: #1c0a0a; color: #fca5a5;
+      font-size: clamp(1rem,1.6vw,2rem); font-weight: 900;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      transition: all .15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .cancel-btn:hover  { background: #7f1d1d; color: #fff; border-color: #ef4444; }
+    .cancel-btn:active { transform: scale(0.97); }
+    .cancel-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* 취소 확인 모달 */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 600; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: #1e293b; border: 3px solid #ef4444;
+      border-radius: clamp(16px,1.5vw,24px); padding: clamp(24px,2.5vw,40px);
+      max-width: clamp(300px,36vw,520px); width: 90%;
+      display: flex; flex-direction: column; gap: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+      animation: popIn .25s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.88); opacity: 0; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+    .modal-icon  { font-size: clamp(2.4rem,3.5vw,4.5rem); text-align: center; }
+    .modal-title {
+      font-size: clamp(1.3rem,2vw,2.4rem); font-weight: 900;
+      color: #fca5a5; text-align: center;
+    }
+    .modal-desc {
+      font-size: clamp(0.95rem,1.3vw,1.6rem); color: #94a3b8;
+      text-align: center; line-height: 1.6;
+    }
+    .modal-desc strong { color: #f1f5f9; }
+    .modal-btns { display: flex; gap: clamp(8px,1vw,14px); }
+    .modal-confirm {
+      flex: 1; padding: clamp(12px,1.4vw,20px);
+      border: none; border-radius: clamp(10px,1vw,16px);
+      background: #dc2626; color: #fff;
+      font-size: clamp(1rem,1.5vw,1.9rem); font-weight: 900;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      transition: background .15s;
+    }
+    .modal-confirm:hover { background: #b91c1c; }
+    .modal-cancel-keep {
+      flex: 1; padding: clamp(12px,1.4vw,20px);
+      border: 2px solid #475569; border-radius: clamp(10px,1vw,16px);
+      background: #334155; color: #e2e8f0;
+      font-size: clamp(1rem,1.5vw,1.9rem); font-weight: 900;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      transition: background .15s;
+    }
+    .modal-cancel-keep:hover { background: #475569; }
+
+    /* ══════════════════════════════
+       하단 완료 이력 바 → 가로 스크롤 유지, 카드 크기 고정
+    ══════════════════════════════ */
+    .history-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #0a0f1e; border-top: 2px solid #1e3a5f;
+      padding: 10px 20px;
+      display: flex; align-items: stretch; gap: 10px;
+      z-index: 50; height: 64px;
+      overflow-x: auto; overflow-y: hidden;
+      /* 가로 스크롤 — 칩이 쌓여도 크기 유지 */
+      scrollbar-width: thin; scrollbar-color: #334155 transparent;
+    }
+    .history-bar::-webkit-scrollbar { height: 4px; }
+    .history-bar::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+    .history-bar-label {
+      font-size: clamp(0.82rem,1vw,1.1rem); color: #475569; font-weight: 700;
+      white-space: nowrap; flex-shrink: 0; align-self: center;
+    }
+    .history-chip {
+      /* 크기 고정 → 쌓여도 줄어들지 않음 */
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #1e293b; border: 1.5px solid #334155; border-radius: 50px;
+      padding: 5px 14px; font-size: clamp(0.82rem,1vw,1.1rem);
+      color: #94a3b8; white-space: nowrap;
+      flex-shrink: 0; /* ← 핵심: 줄어들지 않음 */
+      min-width: max-content;
+    }
+    .chip-num  { color: #60a5fa; font-weight: 900; }
+    .chip-cust { color: #e2e8f0; font-weight: 700; }
+    .history-bar-empty { font-size: clamp(0.8rem,1vw,1.1rem); color: #334155; align-self: center; }
+
+    /* ══════════════════════════════
+       이전 주문 기록 오버레이 패널
+    ══════════════════════════════ */
+    .overlay-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      z-index: 400; opacity: 0; pointer-events: none;
+      transition: opacity .3s;
+    }
+    .overlay-backdrop.open { opacity: 1; pointer-events: all; }
+
+    .history-panel {
+      position: fixed; top: 0; left: 0; bottom: 0;
+      width: clamp(360px, 40vw, 600px);
+      background: #1e293b; border-right: 3px solid #334155;
+      z-index: 500; display: flex; flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform .35s cubic-bezier(.4,0,.2,1);
+      box-shadow: 8px 0 40px rgba(0,0,0,0.5);
+    }
+    .history-panel.open { transform: translateX(0); }
+
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; border-bottom: 2px solid #334155;
+      background: #0f172a; flex-shrink: 0;
+    }
+    .panel-title { font-size: clamp(1.2rem,1.8vw,2rem); font-weight: 900; color: #f1f5f9; }
+    .panel-date  { font-size: clamp(0.85rem,1vw,1.1rem); color: #64748b; font-weight: 600; margin-top: 2px; }
+    .panel-close {
+      width: clamp(36px,3vw,50px); height: clamp(36px,3vw,50px);
+      border-radius: 50%; border: 2px solid #475569;
+      background: #334155; color: #94a3b8;
+      font-size: clamp(1.1rem,1.6vw,1.8rem); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s; flex-shrink: 0;
+    }
+    .panel-close:hover { background: #ef4444; border-color: #ef4444; color: #fff; }
+
+    /* 날짜 탭 */
+    .date-tabs {
+      display: flex; gap: 6px; padding: 14px 20px 0;
+      border-bottom: 2px solid #334155;
+      overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
+    }
+    .date-tabs::-webkit-scrollbar { display: none; }
+    .date-tab {
+      padding: 8px 18px; border-radius: 10px 10px 0 0;
+      border: none; background: #0f172a; color: #64748b;
+      font-size: clamp(0.85rem,1vw,1.1rem); font-weight: 700;
+      font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0; transition: all .15s;
+      border: 2px solid transparent; border-bottom: none;
+    }
+    .date-tab.active { background: #1e293b; color: #60a5fa; border-color: #334155; }
+    .date-tab:hover:not(.active) { color: #94a3b8; }
+
+    /* 완료 주문 목록 */
+    .panel-body {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 16px 20px;
+      display: flex; flex-direction: column; gap: 12px;
+      /* 카드가 줄어들지 않도록 내용물 높이만큼 늘어남 */
+      align-items: stretch;
+    }
+
+    .history-card {
+      background: #0f172a; border: 2px solid #1e3a5f;
+      border-radius: 14px; overflow: hidden;
+      /* 핵심: 주문이 아무리 쌓여도 카드 크기 고정 */
+      flex-shrink: 0;
+      width: 100%;
+    }
+    .history-card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid #1e293b;
+      background: #0a1628;
+    }
+    .h-order-num { font-size: clamp(1rem,1.5vw,1.6rem); font-weight: 900; color: #60a5fa; }
+    .h-time      { font-size: clamp(0.8rem,1vw,1.1rem); color: #475569; font-weight: 600; }
+    .h-type-badge {
+      padding: 3px 12px; border-radius: 50px;
+      font-size: clamp(0.8rem,1vw,1.1rem); font-weight: 900;
+    }
+    .history-card-body { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .h-item-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: clamp(0.9rem,1.2vw,1.4rem); color: #e2e8f0;
+    }
+    .h-item-name { font-weight: 600; }
+    .h-item-qty  { color: #60a5fa; font-weight: 900; white-space: nowrap; }
+    .h-customer  { margin-top: 8px; font-size: clamp(0.85rem,1.1vw,1.25rem); color: #64748b; }
+    .h-customer span { color: #93c5fd; font-weight: 700; letter-spacing: 2px; }
+
+    /* 비고란 */
+    .notes-section {
+      margin-top: clamp(8px,.9vw,14px);
+      background: #0f172a; border-radius: clamp(10px,1vw,16px);
+      overflow: hidden;
+    }
+    .notes-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: clamp(8px,.9vw,14px) clamp(12px,1.4vw,20px);
+      cursor: pointer; user-select: none;
+    }
+    .notes-label {
+      font-size: clamp(1rem,1.4vw,1.8rem); font-weight: 700; color: #64748b;
+    }
+    .notes-toggle { font-size: clamp(0.85rem,1.1vw,1.4rem); color: #475569; }
+    .notes-input {
+      width: 100%;
+      background: #0a1628; border: none; border-top: 1px solid #1e293b;
+      color: #e2e8f0; font-family: 'Noto Sans KR', sans-serif;
+      font-size: clamp(1rem,1.4vw,1.8rem); font-weight: 500;
+      padding: clamp(10px,1.1vw,18px) clamp(12px,1.4vw,20px);
+      resize: none; outline: none; min-height: clamp(60px,6vw,96px);
+      line-height: 1.5;
+    }
+    .notes-input::placeholder { color: #334155; }
+    .notes-input:focus { background: #0f172a; }
+    .notes-saved {
+      padding: clamp(6px,.7vw,10px) clamp(12px,1.4vw,20px);
+      font-size: clamp(0.85rem,1.1vw,1.4rem); color: #22c55e; font-weight: 600;
+      border-top: 1px solid #1e293b;
+    }
+
+    .panel-empty {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      flex: 1; gap: 12px; color: #334155;
+    }
+    .panel-empty-icon { font-size: 3.5rem; }
+    .panel-empty-text { font-size: clamp(0.95rem,1.2vw,1.4rem); font-weight: 700; color: #475569; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+  const { useState, useEffect, useRef, useCallback } = React;
+
+  /* ══════════════════════════════════════════
+     음성 유틸
+  ══════════════════════════════════════════ */
+  let krVoices = [];
+  const loadVoices = () => { krVoices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith('ko')); };
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+  loadVoices();
+
+  const digitToKorean = { '0':'영','1':'일','2':'이','3':'삼','4':'사','5':'오','6':'육','7':'칠','8':'팔','9':'구' };
+  const digitToEnglish = { '0':'zero','1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine' };
+  const digitToRussian = { '0':'ноль','1':'один','2':'два','3':'три','4':'четыре','5':'пять','6':'шесть','7':'семь','8':'восемь','9':'девять' };
+
+  // 언어별 음성 안내 설정
+  const VOICE_CONFIG = {
+    ko: {
+      bcp: 'ko-KR',
+      rate: 0.82, pitch: 1.1,
+      preferredNames: ['Google 한국의', 'Yuna', '유나', 'SunHi', 'Sun Hi', 'Google Korean'],
+      getText: (num) => {
+        const digits = String(num).split('').map(d => digitToKorean[d] || d).join(', ');
+        return `고객번호 ${digits}. 주문하신 음료 나왔습니다.`;
+      },
+    },
+    en: {
+      bcp: 'en-US',
+      rate: 0.82, pitch: 1.05,
+      preferredNames: ['Google US English', 'Samantha', 'Karen', 'Moira', 'Google UK English Female'],
+      getText: (num) => {
+        const digits = String(num).split('').map(d => digitToEnglish[d] || d).join(', ');
+        return `Number ${digits}. Your order is ready. Please come pick it up.`;
+      },
+    },
+    ru: {
+      bcp: 'ru-RU',
+      rate: 0.78, pitch: 1.0,
+      preferredNames: ['Google русский', 'Milena', 'Yuri', 'Google Russian'],
+      getText: (num) => {
+        const digits = String(num).split('').map(d => digitToRussian[d] || d).join(', ');
+        return `Номер ${digits}. Ваш заказ готов.`;
+      },
+    },
+  };
+
+  const pickVoice = (lang) => {
+    const cfg = VOICE_CONFIG[lang] || VOICE_CONFIG.ko;
+    const all = window.speechSynthesis.getVoices();
+    const langVoices = all.filter(v => v.lang.startsWith(cfg.bcp.slice(0,2)));
+    // 선호 이름 순서대로 검색
+    for (const name of cfg.preferredNames) {
+      const v = langVoices.find(v => v.name === name);
+      if (v) return v;
+    }
+    // 해당 언어 첫 번째 음성
+    return langVoices[0] || all.find(v => v.lang.startsWith(cfg.bcp.slice(0,2))) || null;
+  };
+
+  const speak = (customerNum, lang, onStart, onEnd) => {
+    if (!window.speechSynthesis) { onEnd && onEnd(); return; }
+    window.speechSynthesis.cancel();
+    const cfg = VOICE_CONFIG[lang] || VOICE_CONFIG.ko;
+    const text = cfg.getText(customerNum);
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang  = cfg.bcp;
+    utter.rate  = cfg.rate;
+    utter.pitch = cfg.pitch;
+    const voice = pickVoice(lang);
+    if (voice) utter.voice = voice;
+    utter.onstart = () => onStart && onStart();
+    utter.onend   = () => onEnd   && onEnd();
+    utter.onerror = () => onEnd   && onEnd();
+    window.speechSynthesis.speak(utter);
+  };
+
+  /* ══════════════════════════════════════════
+     Clock
+  ══════════════════════════════════════════ */
+  const Clock = () => {
+    const [t, setT] = useState(new Date());
+    useEffect(() => { const id = setInterval(() => setT(new Date()), 1000); return () => clearInterval(id); }, []);
+    return <div className="clock">{t.toLocaleTimeString('ko-KR')}</div>;
+  };
+
+  /* ══════════════════════════════════════════
+     Elapsed
+  ══════════════════════════════════════════ */
+  const Elapsed = ({ createdAt }) => {
+    const [sec, setSec] = useState(0);
+    useEffect(() => {
+      const update = () => setSec(Math.floor((Date.now() - createdAt) / 1000));
+      update();
+      const id = setInterval(update, 1000);
+      return () => clearInterval(id);
+    }, [createdAt]);
+    const m = Math.floor(sec / 60), s = sec % 60;
+    const cls = m >= 10 ? 'urgent' : m >= 5 ? 'warn' : '';
+    return <div className={`elapsed ${cls}`}>⏱ {m > 0 ? `${m}분 ${s}초` : `${s}초`}{m >= 10 ? ' ⚠️ 지연!' : ''}</div>;
+  };
+
+  /* ══════════════════════════════════════════
+     OrderCard — 수량 조절 + 삭제 포함
+  ══════════════════════════════════════════ */
+  const OrderCard = ({ id, data, num, voiceEnabled, onVoiceToast }) => {
+    const [busy, setBusy]               = useState(false);
+    const [speaking, setSpeaking]       = useState(false);
+    const [cancelModal, setCancelModal] = useState(false);
+    const [items, setItems]             = useState(data.items || []);
+    // 비고란
+    const [notes, setNotes]             = useState(data.notes || '');
+    const [notesOpen, setNotesOpen]     = useState(!!data.notes);
+    const [notesSaved, setNotesSaved]   = useState(false);
+    const notesTimer = useRef(null);
+    const mins = Math.floor((Date.now() - data.createdAt) / 60000);
+
+    // Firebase의 items 변경을 로컬에 반영
+    useEffect(() => { setItems(data.items || []); }, [data.items]);
+
+    // 비고 저장
+    const saveNotes = async (val) => {
+      try {
+        await window.__db.ref('orders/' + id + '/notes').set(val);
+        setNotesSaved(true);
+        clearTimeout(notesTimer.current);
+        notesTimer.current = setTimeout(() => setNotesSaved(false), 2000);
+      } catch(e) { console.error(e); }
+    };
+
+    // Firebase에 items 업데이트
+    const updateItems = async (newItems) => {
+      if (newItems.length === 0) return; // 빈 항목은 무시
+      setItems(newItems);
+      try { await window.__db.ref('orders/' + id + '/items').set(newItems); }
+      catch (e) { console.error(e); }
+    };
+
+    const changeQty = (idx, delta) => {
+      const next = items.map((it, i) => i === idx ? { ...it, qty: it.qty + delta } : it).filter(it => it.qty > 0);
+      updateItems(next);
+    };
+    const deleteItem = (idx) => {
+      const next = items.filter((_, i) => i !== idx);
+      if (next.length === 0) { if (!window.confirm('항목이 모두 삭제됩니다. 주문 전체를 삭제할까요?')) return; }
+      updateItems(next.length > 0 ? next : items); // 0개면 취소
+      if (next.length > 0) updateItems(next);
+    };
+
+    // 호출 버튼 — 음성만, 여러 번 누를 수 있음
+    const orderLang = data.lang || 'ko';
+    const callVoice = () => {
+      if (speaking) return;
+      setSpeaking(true);
+      const cfg = VOICE_CONFIG[orderLang] || VOICE_CONFIG.ko;
+      onVoiceToast(`🔊 ${cfg.getText(data.customerNum)}`);
+      speak(data.customerNum, orderLang, () => setSpeaking(true), () => setSpeaking(false));
+    };
+
+    // 완료 버튼 — 음성 없이 바로 Firebase 삭제
+    const complete = async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const today = new Date().toLocaleDateString('sv-SE');
+        await window.__db.ref('history/' + today).push({
+          orderNum: data.orderNum || '?',
+          orderType: data.orderType,
+          customerNum: data.customerNum,
+          paymentMethod: data.paymentMethod || '',
+          items,
+          notes: notes || '',
+          completedAt: Date.now()
+        });
+        await window.__db.ref('orders/' + id).remove();
+      } catch (e) { alert('오류: ' + e.message); setBusy(false); }
+    };
+
+    // 주문 전체 취소
+    const cancelOrder = async () => {
+      setCancelModal(false);
+      setBusy(true);
+      try {
+        const today = new Date().toLocaleDateString('sv-SE');
+        // 취소 이력 기록 (취소 표시)
+        await window.__db.ref('history/' + today).push({
+          orderNum:    data.orderNum || '?',
+          orderType:   data.orderType,
+          customerNum: data.customerNum,
+          paymentMethod: data.paymentMethod || '',
+          items,
+          completedAt: Date.now(),
+          cancelled:   true
+        });
+        await window.__db.ref('orders/' + id).remove();
+      } catch (e) {
+        alert('취소 오류: ' + e.message);
+        setBusy(false);
+      }
+    };
+
+    return (
+      <div className={`order-card ${mins >= 10 ? 'urgent-card' : ''}`}>
+        <div className="card-header">
+          <div className="order-num">주문 #{data.orderNum ?? num}</div>
+          <div className={`type-badge type-${data.orderType}`}>{data.orderType}</div>
+          {data.paymentMethod && (
+            <div className="payment-badge">{data.paymentMethod === '계좌이체' ? '🏦 계좌이체' : '💵 현금/쿠폰'}</div>
+          )}
+        </div>
+        <div className="card-body">
+          <div className="item-list">
+            {items.map((item, i) => (
+              <div key={i} className="item-row">
+                <div className="item-name">{item.name}</div>
+                {/* 수량 − */}
+                <button className="item-qty-btn" onClick={() => changeQty(i, -1)} title="수량 줄이기">−</button>
+                <div className="item-qty-num">{item.qty}</div>
+                {/* 수량 + */}
+                <button className="item-qty-btn" onClick={() => changeQty(i, 1)} title="수량 늘리기">+</button>
+                {/* 삭제 */}
+                <button className="item-del-btn" onClick={() => deleteItem(i)} title="항목 삭제">✕</button>
+              </div>
+            ))}
+          </div>
+          <div className="customer-row">
+            <span className="customer-label">고객번호</span>
+            <span className="customer-val">{data.customerNum}</span>
+          </div>
+          <div className="customer-row">
+            <span className="customer-label">주문금액</span>
+            <span className="customer-val" style={{color:'#fbbf24', fontWeight:900}}>
+              {(data.totalPrice ?? items.reduce((s,i) => s + (i.price||0)*(i.qty||1), 0)).toLocaleString()}원
+            </span>
+          </div>
+          <Elapsed createdAt={data.createdAt} />
+
+          {/* 비고란 */}
+          <div className="notes-section">
+            <div className="notes-header" onClick={() => setNotesOpen(o => !o)}>
+              <span className="notes-label">📝 비고 {notes ? '✓' : ''}</span>
+              <span className="notes-toggle">{notesOpen ? '▲ 닫기' : '▼ 입력'}</span>
+            </div>
+            {notesOpen && (
+              <>
+                <textarea
+                  className="notes-input"
+                  placeholder="예: 샷 추가, 덜 달게, 얼음 적게..."
+                  value={notes}
+                  onChange={e => setNotes(e.target.value)}
+                  onBlur={() => saveNotes(notes)}
+                />
+                {notesSaved && <div className="notes-saved">✓ 저장됨</div>}
+              </>
+            )}
+          </div>
+
+          <div className="action-row">
+            <button
+              className={`call-btn ${speaking ? 'speaking' : ''}`}
+              onClick={callVoice}
+              disabled={busy || cancelModal}
+              title="손님 호출 (여러 번 가능)"
+            >
+              {speaking ? '📢 호출중' : '📢 호출'}
+            </button>
+            <button
+              className="complete-btn"
+              onClick={complete}
+              disabled={busy || cancelModal || speaking}
+              title="주문 완료 처리"
+            >
+              ✓ 완료
+            </button>
+            <button className="cancel-btn" onClick={() => setCancelModal(true)} disabled={busy || speaking} title="주문 전체 취소">
+              🗑
+            </button>
+          </div>
+        </div>
+
+        {/* 취소 확인 모달 */}
+        <div className={`modal-backdrop ${cancelModal ? 'open' : ''}`} onClick={() => setCancelModal(false)}>
+          <div className="modal-box" onClick={e => e.stopPropagation()}>
+            <div className="modal-icon">🗑️</div>
+            <div className="modal-title">주문을 취소할까요?</div>
+            <div className="modal-desc">
+              <strong>주문 #{data.orderNum ?? num}</strong> ({data.orderType})<br/>
+              고객번호 <strong>{data.customerNum}</strong>{data.paymentMethod ? ` · ${data.paymentMethod}` : ''}<br/>
+              {items.map((it,i) => <span key={i}>{it.name} × {it.qty}{i < items.length-1 ? ', ' : ''}</span>)}
+            </div>
+            <div className="modal-btns">
+              <button className="modal-cancel-keep" onClick={() => setCancelModal(false)}>돌아가기</button>
+              <button className="modal-confirm" onClick={cancelOrder}>취소 확정</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  /* ══════════════════════════════════════════
+     HistoryPanel — 이전 주문 기록 오버레이
+  ══════════════════════════════════════════ */
+  const HistoryPanel = ({ open, onClose }) => {
+    const [allHistory, setAllHistory] = useState({}); // { 'YYYY-MM-DD': [...] }
+    const [dates, setDates]           = useState([]);
+    const [activeDate, setActiveDate] = useState('');
+
+    // 최근 7일 history 구독
+    useEffect(() => {
+      if (!open) return;
+      const refs = [];
+      const last7 = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        return d.toLocaleDateString('sv-SE');
+      });
+      setDates(last7);
+      setActiveDate(last7[0]);
+      last7.forEach(date => {
+        const r = window.__db.ref('history/' + date);
+        refs.push(r);
+        r.on('value', snap => {
+          const raw = snap.val() || {};
+          const list = Object.values(raw).sort((a, b) => b.completedAt - a.completedAt);
+          setAllHistory(prev => ({ ...prev, [date]: list }));
+        });
+      });
+      return () => refs.forEach(r => r.off('value'));
+    }, [open]);
+
+    const displayList = allHistory[activeDate] || [];
+
+    const fmt = (ts) => new Date(ts).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    const fmtDate = (d) => {
+      const today = new Date().toLocaleDateString('sv-SE');
+      if (d === today) return '오늘';
+      const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+      if (d === yesterday.toLocaleDateString('sv-SE')) return '어제';
+      return d.slice(5).replace('-', '/'); // MM/DD
+    };
+
+    return (
+      <>
+        <div className={`overlay-backdrop ${open ? 'open' : ''}`} onClick={onClose} />
+        <div className={`history-panel ${open ? 'open' : ''}`}>
+          <div className="panel-header">
+            <div>
+              <div className="panel-title">📋 주문 기록</div>
+              <div className="panel-date">최근 7일 완료 내역</div>
+            </div>
+            <button className="panel-close" onClick={onClose}>✕</button>
+          </div>
+
+          {/* 날짜 탭 */}
+          <div className="date-tabs">
+            {dates.map(d => (
+              <button
+                key={d}
+                className={`date-tab ${activeDate === d ? 'active' : ''}`}
+                onClick={() => setActiveDate(d)}
+              >
+                {fmtDate(d)}
+                {(allHistory[d] || []).length > 0 && (
+                  <span style={{marginLeft:6, color:'#60a5fa'}}>({(allHistory[d]||[]).length})</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* 완료 주문 목록 */}
+          <div className="panel-body">
+            {displayList.length === 0 ? (
+              <div className="panel-empty">
+                <div className="panel-empty-icon">🍵</div>
+                <div className="panel-empty-text">완료된 주문이 없습니다</div>
+              </div>
+            ) : (
+              displayList.map((h, i) => (
+                <div key={i} className="history-card" style={h.cancelled ? {borderColor:'#7f1d1d', opacity:0.75} : {}}>
+                  <div className="history-card-header" style={h.cancelled ? {background:'#1c0a0a'} : {}}>
+                    <div className="h-order-num" style={h.cancelled ? {color:'#fca5a5'} : {}}>
+                      #{h.orderNum}{h.cancelled ? ' 🚫취소' : ''}
+                    </div>
+                    <div className={`h-type-badge type-${h.orderType}`}>{h.orderType}</div>
+                    <div className="h-time">{fmt(h.completedAt)}</div>
+                  </div>
+                  <div className="history-card-body">
+                    {(h.items || []).map((it, j) => (
+                      <div key={j} className="h-item-row">
+                        <span className="h-item-name">{it.name}</span>
+                        <span className="h-item-qty">× {it.qty}</span>
+                      </div>
+                    ))}
+                    <div className="h-customer">고객번호 <span>{h.customerNum}</span>{h.paymentMethod ? <span style={{marginLeft:8,fontSize:'0.9em',color:'#94a3b8'}}>{h.paymentMethod === '계좌이체' ? '🏦 계좌이체' : '💵 현금/쿠폰'}</span> : null}</div>
+                    {h.notes && (
+                      <div style={{marginTop:6,fontSize:'clamp(0.8rem,1vw,1.1rem)',color:'#64748b',background:'#0a1628',borderRadius:8,padding:'6px 10px'}}>
+                        📝 {h.notes}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </>
+    );
+  };
+
+  /* ══════════════════════════════════════════
+     Dashboard
+  ══════════════════════════════════════════ */
+  const Dashboard = () => {
+    const [orders, setOrders]         = useState([]);
+    const [history, setHistory]       = useState([]);
+    const [connected, setConnected]   = useState(false);
+    const [voiceOn, setVoiceOn]       = useState(true);
+    const [voiceToast, setVoiceToast] = useState('');
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const toastTimer = useRef(null);
+    const today = new Date().toLocaleDateString('sv-SE');
+
+    // 대기 주문
+    useEffect(() => {
+      const unsub = window.__db.ref('orders').on('value',
+        snap => { setConnected(true); const raw = snap.val() || {}; setOrders(Object.entries(raw).map(([id,v]) => ({id,...v})).sort((a,b) => a.createdAt - b.createdAt)); },
+        () => setConnected(false)
+      );
+      return () => window.__db.ref('orders').off('value', unsub);
+    }, []);
+
+    // 오늘 완료 이력 (하단 바용)
+    useEffect(() => {
+      const unsub = window.__db.ref('history/' + today).on('value', snap => {
+        const raw = snap.val() || {};
+        setHistory(Object.values(raw).sort((a,b) => b.completedAt - a.completedAt));
+      });
+      return () => window.__db.ref('history/' + today).off('value', unsub);
+    }, [today]);
+
+    const handleVoiceToast = useCallback((msg) => {
+      setVoiceToast(msg);
+      clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setVoiceToast(''), 4000);
+    }, []);
+
+    const toggleVoice = () => { if (voiceOn) window.speechSynthesis.cancel(); setVoiceOn(v => !v); };
+
+    return (
+      <>
+        <div className={`voice-toast ${voiceToast ? 'show' : ''}`}>{voiceToast}</div>
+
+        {/* 이전 주문 기록 패널 */}
+        <HistoryPanel open={historyOpen} onClose={() => setHistoryOpen(false)} />
+
+        <div className="header">
+          {/* 왼쪽: 로고 + 이전 주문 기록 버튼 */}
+          <div className="header-left">
+            <div className="header-logo">☕ 주방 모니터</div>
+            <button className="history-open-btn" onClick={() => setHistoryOpen(true)}>
+              📋 이전 주문 기록
+            </button>
+          </div>
+
+          {/* 가운데: 연결 상태 + 시계 */}
+          <div className="header-center">
+            <div className="conn-row">
+              <div className={`conn-dot ${connected ? 'online' : ''}`}></div>
+              <div className="conn-label">{connected ? '실시간 연결됨' : '연결 중...'}</div>
+            </div>
+            <Clock />
+          </div>
+
+          {/* 오른쪽: 음성 + 카운트 */}
+          <div className="header-right">
+            <button className={`voice-toggle ${voiceOn ? 'on' : ''}`} onClick={toggleVoice}>
+              <span className="dot"></span>
+              {voiceOn ? '음성 ON' : '음성 OFF'}
+            </button>
+            <button
+              className="voice-toggle"
+              style={{borderColor:'#f59e0b', color:'#f59e0b'}}
+              onClick={() => {
+                const voices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith('ko'));
+                if (voices.length === 0) {
+                  alert('⚠️ 한국어 음성 없음\n\nWindows: 설정 → 시간 및 언어 → 음성 → 한국어 팩 설치\nMac: 시스템 설정 → 손쉬운 사용 → 말하기 → Yuna 다운로드');
+                } else {
+                  const sel = pickKoreanFemaleVoice();
+                  alert('✅ 설치된 한국어 음성:\n\n' + voices.map((v,i)=>(i+1)+'."'+v.name+'" ('+v.lang+')').join('\n') + '\n\n▶ 현재 선택: ' + (sel?'"'+sel.name+'"':'없음'));
+                }
+              }}
+            >🔍 음성 확인</button>
+            <div className={`count-badge ${orders.length >= 5 ? 'urgent' : ''}`}>
+              대기 {orders.length}건
+            </div>
+          </div>
+        </div>
+
+        {/* 주문 그리드 */}
+        {orders.length === 0 ? (
+          <div className="empty">
+            <div className="empty-icon">🍵</div>
+            <div className="empty-text">대기 중인 주문이 없습니다</div>
+            <div className="empty-sub">키오스크에서 주문하면 여기에 바로 표시됩니다</div>
+          </div>
+        ) : (
+          <div className="orders-grid">
+            {orders.map((o, i) => (
+              <OrderCard key={o.id} id={o.id} data={o} num={i+1} voiceEnabled={voiceOn} onVoiceToast={handleVoiceToast} />
+            ))}
+          </div>
+        )}
+
+        {/* 하단 완료 이력 바 */}
+        <div className="history-bar">
+          <div className="history-bar-label">✅ 오늘 완료 ({history.length}건)</div>
+          {history.length === 0 ? (
+            <div className="history-bar-empty">완료된 주문이 없습니다</div>
+          ) : (
+            history.map((h, i) => (
+              <div key={i} className="history-chip">
+                <span className="chip-num">#{h.orderNum}</span>
+                <span className="chip-cust">{h.customerNum}번</span>
+                <span style={{color:'#475569'}}>·</span>
+                <span style={{color:'#64748b', fontSize:'0.85em'}}>{h.orderType}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </>
+    );
+  };
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<Dashboard />);
+</script>
+</body>
+</html>
